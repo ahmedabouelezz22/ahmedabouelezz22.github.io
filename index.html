@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تأجير — منصة توثيق عقود الإيجار</title>
+<meta name="description" content="منصة تأجير لتوثيق عقود الإيجار بين المؤجر والمستأجر وإصدار وثيقة عربية برقم مرجعي فريد.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F4E79">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="تأجير">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon-180.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="print.css">
+</head>
+<body>
+<header class="app-header" id="app-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" role="img">
+          <rect x="0" y="0" width="40" height="40" rx="11" fill="#1F4E79"/>
+          <path d="M13 10.5h9.5L29 17v12.5a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V12.5a2 2 0 0 1 2-2z" fill="#ffffff"/>
+          <path d="M22.5 10.5V17H29" fill="#F3D98A"/>
+          <path d="M15.5 21.5h8M15.5 25.5h5.5" stroke="#1F4E79" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>تأجير</strong>
+        <small>منصة توثيق عقود الإيجار</small>
+      </span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#/" data-nav="/">الرئيسية</a>
+      <a href="#/explore" data-nav="/explore">السوق</a>
+      <a href="#/my" data-nav="/my">الأملاك</a>
+      <a href="#/register" data-nav="/register">العقود</a>
+      <a href="#/m/payments" data-nav="/m/payments">المدفوعات</a>
+      <a href="#/m/notices" data-nav="/m/notices">الإنذارات</a>
+      <a href="#/m/terminations" data-nav="/m/terminations">الإخلاء</a>
+      <a href="#/m/brokers" data-nav="/m/brokers">الوسطاء</a>
+      <a href="#/m/verification" data-nav="/m/verification">التوثيق</a>
+      <a href="#/m/admin" data-nav="/m/admin">الإدارة</a>
+    </nav>
+    <div class="fee-chip" title="رسوم التوثيق">
+      <span>رسوم التوثيق</span>
+      <strong>100 / 200 ج.م</strong>
+    </div>
+    <button type="button" id="logout-btn" class="btn-logout" hidden>خروج</button>
+  </div>
+</header>
+
+<section id="auth-gate" class="auth-gate" hidden>
+  <form id="auth-form" class="auth-card" novalidate>
+    <span class="auth-mark" aria-hidden="true">تأجير</span>
+    <h1>الدخول إلى السجل</h1>
+    <p class="auth-lead">السجل محمي بكود دخول حتى لا يرى عقود الأطراف إلا من يملك الكود.</p>
+    <label for="auth-code">كود الدخول</label>
+    <input id="auth-code" name="code" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" required>
+    <button type="submit" id="auth-submit" class="btn btn-primary">دخول</button>
+    <p id="auth-error" class="auth-error" role="alert" hidden></p>
+    <p class="auth-note">كود الدخول يُعيَّن من مسؤول المنصة، ويمكن تغييره في أي وقت.</p>
+    <p class="auth-note"><a href="#/guide">دليل الاستخدام — ابدأ من هنا</a></p>
+  </form>
+</section>
+
+<main id="app" class="wrap" tabindex="-1"></main>
+
+<footer class="app-footer">
+  <div class="wrap footer-inner">
+    <span>«تأجير» — نسخة تجريبية ٠٫١ · توثيق عقود الإيجار</span>
+    <span>رسوم التوثيق: ١٠٠ ج.م سكني · ٢٠٠ ج.م غير سكني</span>
+  </div>
+</footer>
+
+<div id="offline-bar" class="offline-bar" hidden>لا يوجد اتصال بالخادم — البيانات المعروضة قد تكون غير محدثة، ولا يمكن إنشاء عقد جديد الآن.</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="tafqeet.js"></script>
+<script src="config.js"></script>
+<script src="local-api.js"></script>
+<script src="modules.js"></script>
+<script src="market.js"></script>
+<script src="payments.js"></script>
+<script src="notices.js"></script>
+<script src="terminations.js"></script>
+<script src="brokers.js"></script>
+<script src="verification.js"></script>
+<script src="admin.js"></script>
+<script src="guide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
