@@ -5,6 +5,20 @@ Reviewed at commit `053a475`; line numbers refer to that commit. Every file was 
 
 Severity: **critical** = records lost or exposed, or the product unusable · **high** = a legal document or amount is wrong, or a main path is broken · **medium** = misleads the user or fails in a plausible case · **low** = narrow or cosmetic, but visible.
 
+## Status after this branch
+
+The findings below describe the code **before** the fixes. All critical and high findings, and all medium and low findings except those listed here, are fixed on this branch.
+
+| ID | Status |
+|---|---|
+| C1 | The app works again, on the device only. `config.js` is empty because no working API address exists. A **shared** register needs a host, which is the owner's decision. |
+| C6, H13, H14, M20 | Fixed. C6 was tested with a damaged file, H13 with a real upload after the API returned. The failure paths of H14 and M20 were not triggered in a test. |
+| H11 | New references no longer collide. Old device contracts numbered `TGR-YYYY-000001` stay on their device and are not uploaded, because their number may belong to someone else's contract. |
+| H17 | The limiter now has a cap that forged headers cannot avoid, and new installs get a longer code. An existing 6-digit code is kept and must be changed by the owner. |
+| M16 | Contracts now store the fee at issue. Contracts made on a device before this branch have no stored fee, so they show the current one. |
+| M25 | **Not fixed.** The installer now says so; the remedy depends on the server. |
+| M26 | Browser behaviour, cannot be prevented. Export and restore of local records was added. |
+
 ## Critical
 
 | ID | Where | What goes wrong | Evidence |
