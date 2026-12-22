@@ -17,29 +17,32 @@
   function read(key, fallback) {
     try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
   }
-  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+  /* عند فشل الحفظ يتوقف الإجراء، فلا تظهر رسالة نجاح */
+  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { window.toast('لم يُحفظ: مساحة التخزين في المتصفح ممتلئة أو محظورة.'); throw e; } }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function money(n) { return Number(n || 0).toLocaleString('ar-EG'); }
+  var money = window.TageerRules.money;
 
+  /* إعلانات توضيحية بلا أرقام هواتف: أي رقم مختلق قد يكون لشخص حقيقي */
   var SEED = [
-    { id: 'L1', status: 'approved', floor: 'الخامس', year: '2019', finishing: 'سوبر لوكس', amenities: ['مصعد', 'أمن', 'انترنت'], type: 'apartment', governorate: 'القاهرة', city: 'مدينة نصر', area: 140, rooms: 3, baths: 2, price: 9000, period: 'monthly', furnished: 'no', featured: true, verified: true, phone: '01001234567', description: 'شقة مشطبة حديثًا، دور خامس، بلكونة تطل على الشارع الرئيسي، قريبة من المترو.' },
-    { id: 'L2', status: 'approved', type: 'apartment', governorate: 'الجيزة', city: 'الدقي', area: 110, rooms: 2, baths: 1, price: 7500, period: 'monthly', furnished: 'semi', featured: false, verified: true, phone: '01112345678', description: 'شقة نصف مفروشة، هادئة، مناسبة لأسرة صغيرة.' },
-    { id: 'L3', status: 'approved', floor: 'أرضي + أول', year: '2015', finishing: 'فاخر', amenities: ['مسبح', 'حديقة', 'موقف', 'أمن'], type: 'villa', governorate: 'الإسكندرية', city: 'سيدي جابر', area: 320, rooms: 5, baths: 4, price: 45000, period: 'monthly', furnished: 'yes', featured: true, verified: true, phone: '01223456789', description: 'فيلا مستقلة بحديقة خاصة وحمام سباحة صغير.' },
-    { id: 'L4', status: 'approved', floor: 'أرضي', year: '2010', finishing: 'لوكس', amenities: ['واجهة زجاجية', 'كهرباء ثلاثي'], type: 'shop', governorate: 'القاهرة', city: 'وسط البلد', area: 60, rooms: 1, baths: 1, price: 18000, period: 'quarterly', furnished: 'no', featured: false, verified: true, phone: '01098765432', description: 'محل على شارع رئيسي، واجهة زجاجية، مناسب لمطعم أو معرض.' },
-    { id: 'L5', status: 'approved', type: 'office', governorate: 'القاهرة', city: 'التجمع الخامس', area: 95, rooms: 3, baths: 2, price: 22000, period: 'monthly', furnished: 'yes', featured: false, verified: false, phone: '01005556677', description: 'مكتب إداري مفروش بالكامل في برج إداري به أمن ومصعد.' },
-    { id: 'L6', status: 'approved', type: 'warehouse', governorate: 'الجيزة', city: 'أبو رواش', area: 600, rooms: 1, baths: 1, price: 30000, period: 'monthly', furnished: 'no', featured: false, verified: false, phone: '01555667788', description: 'مخزن على محور رئيسي، ارتفاع عالٍ، مدخل تريلا.' },
-    { id: 'L7', status: 'approved', type: 'land', governorate: 'البحيرة', city: 'دمنهور', area: 1200, rooms: 0, baths: 0, price: 250000, period: 'yearly', furnished: 'no', featured: false, verified: false, phone: '01011112222', description: 'قطعة أرض زراعية مستوية، طريق ممهد.' },
+    { id: 'L1', status: 'approved', floor: 'الخامس', year: '2019', finishing: 'سوبر لوكس', amenities: ['مصعد', 'أمن', 'انترنت'], type: 'apartment', governorate: 'القاهرة', city: 'مدينة نصر', area: 140, rooms: 3, baths: 2, price: 9000, period: 'monthly', furnished: 'no', featured: true, verified: true, phone: '', description: 'شقة مشطبة حديثًا، دور خامس، بلكونة تطل على الشارع الرئيسي، قريبة من المترو.' },
+    { id: 'L2', status: 'approved', type: 'apartment', governorate: 'الجيزة', city: 'الدقي', area: 110, rooms: 2, baths: 1, price: 7500, period: 'monthly', furnished: 'semi', featured: false, verified: true, phone: '', description: 'شقة نصف مفروشة، هادئة، مناسبة لأسرة صغيرة.' },
+    { id: 'L3', status: 'approved', floor: 'أرضي + أول', year: '2015', finishing: 'فاخر', amenities: ['مسبح', 'حديقة', 'موقف', 'أمن'], type: 'villa', governorate: 'الإسكندرية', city: 'سيدي جابر', area: 320, rooms: 5, baths: 4, price: 45000, period: 'monthly', furnished: 'yes', featured: true, verified: true, phone: '', description: 'فيلا مستقلة بحديقة خاصة وحمام سباحة صغير.' },
+    { id: 'L4', status: 'approved', floor: 'أرضي', year: '2010', finishing: 'لوكس', amenities: ['واجهة زجاجية', 'كهرباء ثلاثي'], type: 'shop', governorate: 'القاهرة', city: 'وسط البلد', area: 60, rooms: 1, baths: 1, price: 18000, period: 'quarterly', furnished: 'no', featured: false, verified: true, phone: '', description: 'محل على شارع رئيسي، واجهة زجاجية، مناسب لمطعم أو معرض.' },
+    { id: 'L5', status: 'approved', type: 'office', governorate: 'القاهرة', city: 'التجمع الخامس', area: 95, rooms: 3, baths: 2, price: 22000, period: 'monthly', furnished: 'yes', featured: false, verified: false, phone: '', description: 'مكتب إداري مفروش بالكامل في برج إداري به أمن ومصعد.' },
+    { id: 'L6', status: 'approved', type: 'warehouse', governorate: 'الجيزة', city: 'أبو رواش', area: 600, rooms: 1, baths: 1, price: 30000, period: 'monthly', furnished: 'no', featured: false, verified: false, phone: '', description: 'مخزن على محور رئيسي، ارتفاع عالٍ، مدخل تريلا.' },
+    { id: 'L7', status: 'approved', type: 'land', governorate: 'البحيرة', city: 'دمنهور', area: 1200, rooms: 0, baths: 0, price: 250000, period: 'yearly', furnished: 'no', featured: false, verified: false, phone: '', description: 'قطعة أرض زراعية مستوية، طريق ممهد.' },
   ];
 
   function listings() {
     var saved = read(LISTINGS_KEY, null);
-    if (!saved || !saved.length) { write(LISTINGS_KEY, SEED); return SEED.slice(); }
-    return saved;
+    if (!saved || !saved.length) { try { localStorage.setItem(LISTINGS_KEY, JSON.stringify(SEED)); } catch (e) {} return SEED.slice(); }
+    /* نسخ سابقة خزّنت أرقامًا مختلقة مع الإعلانات التوضيحية */
+    return saved.map(function (l) { return /^L\d+$/.test(l.id) ? Object.assign({}, l, { phone: '' }) : l; });
   }
   function favorites() { return read(FAV_KEY, []); }
   function visits() { return read(VISITS_KEY, []); }
@@ -186,7 +189,7 @@
     var cBtn = app.querySelector('[data-contact]');
     if (cBtn) cBtn.addEventListener('click', function () {
       cb.hidden = false;
-      cb.innerHTML = '<b>رقم المعلن:</b> <span dir="ltr">' + esc(l.phone) + '</span>';
+      cb.innerHTML = l.phone ? '<b>رقم المعلن:</b> <span dir="ltr">' + esc(l.phone) + '</span>' : 'هذا إعلان توضيحي بلا معلن، فلا يوجد رقم للتواصل.';
     });
     var kBtn = app.querySelector('[data-contract]');
     if (kBtn) kBtn.addEventListener('click', function () { location.hash = '#/new?listing=' + encodeURIComponent(l.id); });
@@ -197,15 +200,15 @@
       box.innerHTML = '<label>الاسم<input name="name" required></label>' +
         '<label>رقم الموبايل<input name="phone" required inputmode="tel"></label>' +
         '<label>الموعد المناسب<input name="when" type="date"></label>' +
-        '<button class="btn btn-primary" type="submit">أرسل طلب المعاينة</button>';
+        '<button class="btn btn-primary" type="submit">احفظ طلب المعاينة</button>';
       vBtn.replaceWith(box);
       box.addEventListener('submit', function (e) {
         e.preventDefault();
         var all = visits();
         all.unshift({ id: 'V' + Date.now(), listingId: l.id, title: TYPES[l.type] + ' — ' + l.city, name: box.name.value.trim(), phone: box.phone.value.trim(), when: box.when.value, at: new Date().toISOString() });
         write(VISITS_KEY, all);
-        box.innerHTML = '<p class="ok-note">تم إرسال طلب المعاينة. المعلن هيتواصل معاك لتأكيد الموعد.</p>';
-        if (window.toast) window.toast('تم إرسال طلب المعاينة');
+        box.innerHTML = '<p class="ok-note">حُفظ الطلب على هذا الجهاز ويظهر في «الأملاك». لا يصل للمعلن تلقائيًا: تواصل معه لتأكيد الموعد.</p>';
+        if (window.toast) window.toast('حُفظ طلب المعاينة على هذا الجهاز');
       });
     });
   }
@@ -296,7 +299,7 @@
       (reqs.length ? '<div class="table-scroll"><table class="tbl"><thead><tr><th>العقار</th><th>الاسم</th><th>الموبايل</th><th>الموعد</th></tr></thead><tbody>' +
         reqs.map(function (r) { return '<tr><td>' + esc(r.title) + '</td><td>' + esc(r.name) + '</td><td dir="ltr">' + esc(r.phone) + '</td><td>' + esc(r.when || '—') + '</td></tr>'; }).join('') +
         '</tbody></table></div>'
-        : '<div class="empty"><h3>لا توجد طلبات معاينة</h3><p>الطلبات اللي بتوصل من صفحة العقار هتظهر هنا.</p></div>') +
+        : '<div class="empty"><h3>لا توجد طلبات معاينة</h3><p>الطلبات المحفوظة على هذا الجهاز من صفحة العقار تظهر هنا.</p></div>') +
       '</div>';
     bindFav();
     document.querySelectorAll('[data-approve]').forEach(function (b) {
