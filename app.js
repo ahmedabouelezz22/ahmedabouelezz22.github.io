@@ -1,9 +1,9 @@
 'use strict';
 
-/* ================================================================ ثوابت */
+const Rules = window.TageerRules;
+const Records = window.TageerRecords;
 
-const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+/* ================================================================ ثوابت */
 
 const CYCLE = {
   monthly: { label: 'شهري', months: 1, adv: 'شهريًا' },
@@ -38,35 +38,37 @@ const STATUS_LABEL = { active: 'ساري', upcoming: 'لم يبدأ', ended: 'م
 
 const app = document.getElementById('app');
 
-function esc(v) {
-  return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-  });
-}
+const esc = Rules.esc;
+const fmtDate = Rules.fmtDate;
 
 function money(n) {
-  const v = Number(n || 0);
-  const s = (Math.round(v * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  return '<span class="num">' + s + '</span> ج.م';
+  return '<span class="num">' + moneyText(n).replace(' ج.م', '') + '</span> ج.م';
 }
 
 function moneyText(n) {
-  const v = Number(n || 0);
-  return (Math.round(v * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
+  return Rules.money(Rules.amount(n)) + ' ج.م';
+}
+
+/* عقد محفوظ على هذا الجهاز بينما السجل المشترك يعمل: رابطه يُقرأ من الجهاز */
+function contractHref(c) {
+  return '#/contract/' + encodeURIComponent(c.ref) + (c.local && window.TageerApi.configured ? '?local=1' : '');
+}
+function localPill(c) {
+  return c.local && window.TageerApi.configured ? '<span class="pill upcoming">على هذا الجهاز فقط</span>' : '';
 }
 
 function contractCard(c) {
-  return `<a class="reg-card" href="#/contract/${encodeURIComponent(c.ref)}">
+  return `<a class="reg-card" href="${contractHref(c)}">
     <div class="rc-top">
       <span class="ref">${esc(c.ref)}</span>
       <span class="pill ${c.contractType === 'residential' ? 'res' : 'nonres'}">${TYPE_LABEL[c.contractType]}</span>
-      <span class="pill ${c.status}">${STATUS_LABEL[c.status]}</span>
+      <span class="pill ${c.status}">${STATUS_LABEL[c.status]}</span>${localPill(c)}
     </div>
     <div class="rc-name">${esc(c.tenant.name)}<small>مستأجر</small></div>
     <div class="rc-line">المؤجر: ${esc(c.landlord.name)}</div>
     <div class="rc-line">${esc(c.property.city)} — ${esc(c.property.address)}</div>
     <div class="rc-foot">
-      <span class="num">${fmtDate(c.terms.startDate)} — ${fmtDate(c.terms.endDate)}</span>
+      <span class="date">${fmtDate(c.terms.startDate)} — ${fmtDate(c.terms.endDate)}</span>
       <span>${money(c.terms.rentAmount)} / ${CYCLE[c.terms.cycle] ? CYCLE[c.terms.cycle].label : 'شهري'}</span>
     </div>
   </a>`;
@@ -76,89 +78,25 @@ function refTag(ref) {
   return '<span class="ref">' + esc(ref) + '</span>';
 }
 
-function parseISO(iso) {
-  const [y, m, d] = String(iso).split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function fmtDate(iso) {
-  if (!iso) return '—';
-  const dt = parseISO(iso);
-  if (isNaN(dt.getTime())) return '—';
-  return dt.getDate() + ' ' + AR_MONTHS[dt.getMonth()] + ' ' + dt.getFullYear();
-}
-
 function fmtDateNum(iso) {
-  if (!iso) return '—';
-  const dt = parseISO(iso);
-  if (isNaN(dt.getTime())) return '—';
-  return dt.getDate() + ' / ' + (dt.getMonth() + 1) + ' / ' + dt.getFullYear();
+  return Rules.isDate(iso) ? iso.split('-').reverse().map(Number).join(' / ') : '—';
 }
 
-function dayName(iso) {
-  const dt = parseISO(iso);
-  return isNaN(dt.getTime()) ? '' : AR_DAYS[dt.getDay()];
-}
-
-function monthsBetween(a, b) {
-  const d1 = parseISO(a);
-  const d2 = parseISO(b);
-  if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return 0;
-  return (d2.getFullYear() * 12 + d2.getMonth()) - (d1.getFullYear() * 12 + d1.getMonth());
-}
-
-function durationText(months) {
-  if (!months || months <= 0) return 'غير محددة';
-  if (months % 12 === 0) {
-    const y = months / 12;
-    if (y === 1) return 'سنة واحدة';
-    if (y === 2) return 'سنتان';
-    if (y <= 10) return Tafqeet.words(y) + ' سنوات';
-    return Tafqeet.words(y) + ' سنة';
-  }
-  if (months === 1) return 'شهر واحد';
-  if (months === 2) return 'شهران';
-  if (months <= 10) return Tafqeet.words(months) + ' أشهر';
-  return Tafqeet.words(months) + ' شهرًا';
-}
-
-function todayISO() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-}
-
-function addMonthsISO(iso, months) {
-  const d = parseISO(iso);
-  d.setMonth(d.getMonth() + months);
-  const p = (n) => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-}
-
-let offlineState = false;
-function setOffline(on) {
-  if (offlineState === on) return;
-  offlineState = on;
-  const bar = document.getElementById('offline-bar');
-  if (bar) bar.hidden = !on;
+/* شريط أسفل الشاشة: السجل المشترك معرَّف لكنه لا يرد، والعمل على هذا الجهاز */
+function paintMode() {
+  const on = window.TageerApi.fallback();
+  document.getElementById('offline-bar').hidden = !on;
   document.body.classList.toggle('is-offline', on);
+  logoutBtn.hidden = !(window.TageerApi.shared() && window.TageerApi.hasToken());
 }
 
 async function api(path, opts) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const res = await fetch(path, Object.assign({ signal: controller.signal }, opts || {}));
+    const res = await fetch(path, opts);
     const data = await res.json().catch(() => ({}));
-    if (res.ok) setOffline(false);
-    else if (res.status >= 500 || (data && data.offline)) setOffline(true);
-    else if (res.status === 401 && path !== '/api/session') showGate();
     return { status: res.status, data: data || {} };
   } catch (err) {
-    setOffline(true);
-    return { status: 0, offline: true, data: { ok: false, offline: true, error: 'تعذر الاتصال بالخادم. تأكد أن التطبيق يعمل.' } };
-  } finally {
-    clearTimeout(timer);
+    return { status: 0, data: { ok: false, error: 'تعذر الاتصال بالسجل. حاول مرة أخرى.' } };
   }
 }
 
@@ -237,6 +175,7 @@ function showGate(message) {
   document.body.classList.add('is-locked');
   gate.hidden = false;
   if (logoutBtn) logoutBtn.hidden = true;
+  document.getElementById('auth-local').hidden = !window.TageerApi.localContracts().length;
   if (message) {
     gateError.textContent = message;
     gateError.hidden = false;
@@ -250,7 +189,7 @@ function hideGate() {
   gate.hidden = true;
   gateError.hidden = true;
   document.body.classList.remove('is-locked');
-  if (logoutBtn) logoutBtn.hidden = false;
+  paintMode();
 }
 
 if (gateForm) {
@@ -270,7 +209,8 @@ if (gateForm) {
     if (status === 200 && data && data.ok) {
       input.value = '';
       hideGate();
-      render();
+      /* انتهت الجلسة أثناء كتابة عقد: نُبقي ما كُتب */
+      if (!document.getElementById('contract-form')) render();
       return;
     }
     gateError.textContent = (data && data.error) || 'تعذر الدخول. تأكد من الكود ومن الاتصال.';
@@ -278,6 +218,12 @@ if (gateForm) {
     input.select();
   });
 }
+
+document.getElementById('auth-local').addEventListener('click', () => {
+  window.TageerApi.stayLocal();
+  hideGate();
+  render();
+});
 
 if (logoutBtn) {
   logoutBtn.addEventListener('click', async () => {
@@ -291,27 +237,23 @@ async function boot() {
   /* دليل الاستخدام متاح قبل الدخول */
   if (currentRoute().name === 'guide') { hideGate(); render(); return; }
   /* رابط مشاركة لعقد واحد: الطرف يفتحه بدون كود */
-  if (currentRoute().name === 'contract' && (location.hash.split('?')[1] || '').includes('t=')) { hideGate(); render(); return; }
-  const { status, data } = await api('/api/session');
-  if (status === 0 || status === 503 || (data && data.offline)) {
-    // بلا اتصال: نعرض الواجهة مع تنبيه الانقطاع. لا بيانات عقود تُقرأ أصلًا بلا خادم.
-    hideGate();
-    render();
-    return;
-  }
+  if (currentRoute().name === 'contract' && shareTokenOf()) { hideGate(); render(); return; }
+  const { data } = await api('/api/session');
   if (data && data.authed) {
     hideGate();
     render();
     return;
   }
-  if (data && data.configured === false) {
-    showGate('لم يتم تعيين كود دخول على الخادم بعد. عيِّن الكود ثم أعد المحاولة.');
-    return;
-  }
   showGate();
 }
 
-window.addEventListener('hashchange', render);
+function shareTokenOf() {
+  return new URLSearchParams(location.hash.split('?')[1] || '').get('t');
+}
+
+window.addEventListener('hashchange', () => (gate.hidden ? render() : boot()));
+window.addEventListener('tageer:mode', paintMode);
+window.addEventListener('tageer:unauthorized', () => showGate('انتهت الجلسة. ادخل بالكود للمتابعة.'));
 window.addEventListener('DOMContentLoaded', boot);
 
 /* ================================================================ الرئيسية */
@@ -324,17 +266,17 @@ async function renderHome() {
   const recent = Array.isArray(s.recent) ? s.recent : [];
 
   const recentHTML = recent.length
-    ? `<div class="table-scroll"><table class="tbl">
+    ? `<div class="table-scroll has-cards"><table class="tbl">
         <thead><tr><th>الرقم المرجعي</th><th>النوع</th><th>المؤجر</th><th>المستأجر</th><th>العقار</th><th>المدة</th><th>الحالة</th></tr></thead>
         <tbody>${recent
           .map(
             (c) => `<tr>
-              <td><a class="row-link" href="#/contract/${encodeURIComponent(c.ref)}">${refTag(c.ref)}</a></td>
+              <td><a class="row-link" href="${contractHref(c)}">${refTag(c.ref)}</a>${localPill(c)}</td>
               <td><span class="pill ${c.contractType === 'residential' ? 'res' : 'nonres'}">${TYPE_LABEL[c.contractType]}</span></td>
               <td>${esc(c.landlord.name)}</td>
               <td>${esc(c.tenant.name)}</td>
               <td><div class="party"><span>${esc(c.property.city)}</span><small>${esc(c.property.address)}</small></div></td>
-              <td><span class="num">${fmtDate(c.terms.startDate)}</span> — <span class="num">${fmtDate(c.terms.endDate)}</span></td>
+              <td><span class="date">${fmtDate(c.terms.startDate)}</span> — <span class="date">${fmtDate(c.terms.endDate)}</span></td>
               <td><span class="pill ${c.status}">${STATUS_LABEL[c.status]}</span></td>
             </tr>`
           )
@@ -417,7 +359,7 @@ function field(opts) {
   } else {
     control = `<input ${common} type="${opts.type || 'text'}" value="${esc(opts.value || '')}" placeholder="${esc(
       opts.ph || ''
-    )}" ${opts.list ? `list="${opts.list}"` : ''} ${opts.attrs || ''}>`;
+    )}" ${opts.list ? `list="${opts.list}"` : ''}>`;
   }
   return `<div class="field${opts.span === 2 ? ' span-2' : ''}" data-field="${key}">
     <label for="${id}">${label}</label>
@@ -433,7 +375,7 @@ function partyFields(prefix, title, step) {
     <div class="card-body">
       <div class="grid">
         ${field({ key: prefix + '.name', label: 'الاسم بالكامل', req: true, ph: 'الاسم كما في بطاقة الرقم القومي' })}
-        ${field({ key: prefix + '.nationalId', label: 'الرقم القومي', opt: true, ph: '14 رقمًا', attrs: 'inputmode="numeric" maxlength="14"' })}
+        ${field({ key: prefix + '.nationalId', label: 'الرقم القومي', opt: true, ph: '14 رقمًا', attrs: 'inputmode="numeric" maxlength="20"' })}
         ${field({ key: prefix + '.phone', label: 'رقم الهاتف', req: true, ph: '01xxxxxxxxx', attrs: 'inputmode="tel"' })}
         ${field({ key: prefix + '.email', label: 'البريد الإلكتروني', opt: true, ph: 'name@example.com', attrs: 'dir="ltr"' })}
         ${field({ key: prefix + '.address', label: 'محل الإقامة', req: true, span: 2, ph: 'المحافظة، المدينة، الشارع، رقم العقار' })}
@@ -444,8 +386,8 @@ function partyFields(prefix, title, step) {
 
 function renderNew() {
   document.title = 'عقد جديد — تأجير';
-  const today = todayISO();
-  const inYear = addMonthsISO(today, 12);
+  const today = Rules.today();
+  const inYear = Rules.addDays(Rules.addMonths(today, 12), -1);
 
   app.innerHTML = `
   <div class="toolbar">
@@ -547,7 +489,7 @@ function renderNew() {
               opt: true,
               ph: '5',
               hint: 'اتركه فارغًا ليكون السداد في بداية كل دورة.',
-              attrs: 'inputmode="numeric" min="1" max="31"',
+              attrs: 'inputmode="numeric"',
             })}
             ${field({
               key: 'terms.deposit',
@@ -589,15 +531,14 @@ function renderNew() {
   const form = document.getElementById('contract-form');
   const updateSide = () => {
     const type = form.querySelector('input[name="contractType"]:checked').value;
-    const rent = Number(String(form.elements['terms.rentAmount'].value || '').replace(/[^0-9.]/g, '')) || 0;
+    const rent = Rules.amount(form.elements['terms.rentAmount'].value);
     const cycle = form.elements['terms.cycle'].value;
     const start = form.elements['terms.startDate'].value;
     const end = form.elements['terms.endDate'].value;
-    const months = start && end ? monthsBetween(start, end) : 0;
     document.getElementById('sum-type').textContent = TYPE_LABEL[type];
     document.getElementById('sum-rent').innerHTML = rent > 0 ? money(rent) : '—';
     document.getElementById('sum-inst').innerHTML = rent > 0 ? money(rent * CYCLE[cycle].months) : '—';
-    document.getElementById('sum-dur').textContent = months > 0 ? durationText(months) : '—';
+    document.getElementById('sum-dur').textContent = end > start ? Rules.durationText(start, end) : '—';
     document.getElementById('sum-fee').textContent = FEES[type] + ' ج.م';
     document.getElementById('sum-tafqeet').textContent =
       rent > 0 ? 'قيمة الإيجار بالحروف: ' + Tafqeet.amount(rent) : 'أدخل قيمة الإيجار لعرضها بالحروف داخل العقد.';
@@ -632,15 +573,21 @@ function renderNew() {
       el.dispatchEvent(new Event('change', { bubbles: true }));
     };
     const cycleMap = { monthly: 'monthly', quarterly: 'quarterly', yearly: 'annual' };
+    /* خانة الإيجار شهرية: سعر الإعلان يُحوَّل إن قبل القسمة بلا كسور، وإلا تُترك فارغة */
+    const per = { monthly: 1, quarterly: 3, yearly: 12 }[listing.period || 'monthly'];
+    const piasters = Math.round(Number(listing.price) * 100);
+    const monthly = per && piasters % per === 0 ? piasters / per / 100 : '';
+    const PERIOD = { quarterly: 'ربع سنوي', yearly: 'سنوي', weekly: 'أسبوعي', daily: 'يومي' };
     put('contractType', ['shop', 'office', 'warehouse', 'land'].includes(listing.type) ? 'nonresidential' : 'residential');
     put('landlord.phone', listing.phone);
     put('property.governorate', listing.governorate);
     put('property.city', listing.city);
-    put('property.address', listing.description ? String(listing.description).slice(0, 80) : '');
+    put('property.floor', listing.floor);
+    put('property.description', listing.description);
     put('property.type', PTYPE[listing.type] ? listing.type : 'apartment');
     put('property.area', listing.area);
     put('property.rooms', listing.rooms);
-    put('terms.rentAmount', listing.price);
+    put('terms.rentAmount', monthly);
     put('terms.cycle', cycleMap[listing.period] || 'monthly');
     if (listing.furnished && listing.furnished !== 'no') {
       const cb = form.elements['property.furnished'];
@@ -648,19 +595,27 @@ function renderNew() {
     }
     const note = document.createElement('div');
     note.className = 'from-listing-note';
-    note.innerHTML = 'هذا العقد مرتبط بالإعلان <b dir="ltr">' + listing.id + '</b> — ' + (PTYPE[listing.type] || '') + ' في ' + listing.city + '. راجع البيانات وأكمل اسم المؤجر والبيانات الناقصة.';
+    note.innerHTML = 'هذا العقد مرتبط بالإعلان <b dir="ltr">' + esc(listing.id) + '</b> — ' + (PTYPE[listing.type] || '') + ' في ' + esc(listing.city) + '. راجع البيانات وأكمل عنوان العقار واسم المؤجر والبيانات الناقصة.' +
+      (PERIOD[listing.period] ? '<br>سعر الإعلان ' + PERIOD[listing.period] + ': ' + moneyText(listing.price) + '. ' + (monthly ? 'حُوِّل إلى ' + moneyText(monthly) + ' شهريًا؛ راجعه.' : 'اكتب الإيجار الشهري المتفق عليه.') : '');
     form.insertBefore(note, form.firstChild);
-  } catch (e) { window.__prefillError = String(e && e.message || e); } }
+  } catch (e) { console.error(e); } }
 
   form.addEventListener('input', updateSide);
   form.addEventListener('change', updateSide);
   updateSide();
 
+  /* إعادة المحاولة بنفس البيانات تعيد نفس العقد، ولا تُنشئ عقدًا ثانيًا */
+  let attempt = { body: '', id: '' };
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     clearErrors(form);
     const payload = collectForm(form);
     if (listingId) payload.listingId = listingId;
+    const { errors } = Rules.clean(payload);
+    if (Object.keys(errors).length) return showErrors(form, errors);
+    const body = JSON.stringify(payload);
+    if (attempt.body !== body) attempt = { body, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
+    payload.requestId = attempt.id;
     const btn = document.getElementById('submit-btn');
     btn.disabled = true;
     btn.textContent = 'جارٍ إنشاء العقد…';
@@ -671,13 +626,14 @@ function renderNew() {
     });
     btn.disabled = false;
     btn.textContent = 'إنشاء العقد وإصدار الرقم المرجعي';
-    if (status === 201 && data.ok) {
+    if ((status === 201 || status === 200) && data.ok) {
       if (listingId) markListingRented(listingId, data.contract.ref);
       toast('تم إنشاء العقد. الرقم المرجعي: ' + data.contract.ref);
-      location.hash = '#/contract/' + encodeURIComponent(data.contract.ref) + '?created=1';
+      location.hash = '#/contract/' + encodeURIComponent(data.contract.ref) + '?' + (data.contract.local && window.TageerApi.configured ? 'local=1&' : '') + 'created=1';
       return;
     }
-    showErrors(form, data.errors || { _: data.error || 'تعذر إنشاء العقد. حاول مرة أخرى.' });
+    if (status === 401) return;
+    showErrors(form, (!Array.isArray(data.errors) && data.errors) || { _: data.error || 'تعذر إنشاء العقد. حاول مرة أخرى.' });
   });
 }
 
@@ -732,8 +688,7 @@ function showErrors(form, errors) {
     wrap.appendChild(div);
     if (!first) first = wrap;
   });
-  if (errors && errors._) toast(errors._);
-  else toast('راجع الحقول المطلوبة أدناه.');
+  toast((errors && errors._) || (first ? 'راجع الحقول المحددة بالأحمر.' : errors[keys[0]]));
   if (first) {
     first.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const input = first.querySelector('input, select, textarea');
@@ -758,6 +713,7 @@ async function renderRegister() {
     </div>
     <a class="btn btn-primary btn-sm" href="#/new">عقد جديد</a>
   </div>
+  <div id="device-box"></div>
   <section class="panel">
     <div class="panel-head">
       <div class="searchbar">
@@ -789,11 +745,49 @@ async function renderRegister() {
   loadRegisterBody();
 }
 
+/* عقود هذا الجهاز: رفعها إلى السجل إن كان متاحًا، ونسخة احتياطية منها */
+function paintDeviceBox() {
+  const box = document.getElementById('device-box');
+  if (!box) return;
+  const count = window.TageerApi.localContracts().length;
+  const shared = window.TageerApi.shared();
+  const pending = shared ? window.TageerApi.pending().length : 0;
+  if (shared && !count) { box.innerHTML = ''; return; }
+  const lead = !shared
+    ? 'العقود تُحفظ على هذا الجهاز وفي هذا المتصفح فقط. مسح بيانات المتصفح يحذفها، فاحتفظ بنسخة احتياطية.'
+    : pending
+      ? 'على هذا الجهاز ' + pending + ' من العقود لم تُرفع إلى السجل المشترك بعد.'
+      : 'على هذا الجهاز عقود بأرقام قديمة قد تتكرر بين الأجهزة، فلا تُرفع إلى السجل. احتفظ بنسخة احتياطية منها.';
+  box.innerHTML = `<section class="panel device-box"><p>${lead}</p><div class="device-actions">
+    ${pending ? '<button class="btn btn-primary btn-sm" id="dev-upload" type="button">رفع العقود إلى السجل</button>' : ''}
+    ${count ? '<button class="btn btn-ghost btn-sm" id="dev-export" type="button">تنزيل نسخة احتياطية</button>' : ''}
+    <label class="btn btn-ghost btn-sm">استعادة نسخة<input id="dev-import" type="file" accept="application/json,.json" hidden></label>
+  </div></section>`;
+  const on = (id, type, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(type, fn); };
+  on('dev-export', 'click', () => toast('نُزّلت نسخة من ' + Records.exportBackup() + ' عقد. الملف يحوي بيانات الأطراف، فاحفظه في مكان آمن.'));
+  on('dev-import', 'change', async (ev) => {
+    try {
+      const res = await Records.importBackup(ev.target.files[0]);
+      toast('أُضيف ' + res.added + ' عقد' + (res.skipped ? '، وتُرك ' + res.skipped + ' موجود من قبل أو غير صالح.' : '.'));
+      loadRegisterBody();
+    } catch (e) { toast(e.message); ev.target.value = ''; }
+  });
+  on('dev-upload', 'click', async (ev) => {
+    ev.target.disabled = true;
+    const res = await Records.upload();
+    toast(res.errors.length ? 'رُفع ' + res.done + '، وتعذر رفع: ' + res.errors[0] : 'رُفع ' + res.done + ' عقد إلى السجل المشترك.');
+    loadRegisterBody();
+  });
+}
+
 async function loadRegisterBody() {
   const body = document.getElementById('register-body');
   const countLine = document.getElementById('count-line');
   if (!body) return;
-  const { data } = await api('/api/contracts?q=' + encodeURIComponent(registerState.q));
+  const asked = registerState.q;
+  const { data } = await api('/api/contracts?q=' + encodeURIComponent(asked));
+  if (asked !== registerState.q) return;
+  paintDeviceBox();
   if (!data || !data.ok) {
     body.innerHTML = '<div class="empty"><h3>تعذر تحميل السجل</h3><p>' + esc((data && data.error) || 'تأكد أن الخادم يعمل.') + '</p></div>';
     return;
@@ -814,7 +808,7 @@ async function loadRegisterBody() {
     return;
   }
 
-  body.innerHTML = `<div class="table-scroll"><table class="tbl">
+  body.innerHTML = `<div class="table-scroll has-cards"><table class="tbl">
     <thead><tr>
       <th>الرقم المرجعي</th><th>النوع</th><th>المؤجر</th><th>المستأجر</th><th>العقار</th>
       <th>من — إلى</th><th>الأجرة الشهرية</th><th>الحالة</th><th>الرسوم</th>
@@ -822,12 +816,12 @@ async function loadRegisterBody() {
     <tbody>${list
       .map(
         (c) => `<tr>
-          <td><a class="row-link" href="#/contract/${encodeURIComponent(c.ref)}">${refTag(c.ref)}</a></td>
+          <td><a class="row-link" href="${contractHref(c)}">${refTag(c.ref)}</a>${localPill(c)}</td>
           <td><span class="pill ${c.contractType === 'residential' ? 'res' : 'nonres'}">${TYPE_LABEL[c.contractType]}</span></td>
           <td>${esc(c.landlord.name)}</td>
           <td>${esc(c.tenant.name)}</td>
           <td><div class="party"><span>${esc(c.property.city)} — ${esc(PTYPE[c.property.type] || '')}</span><small>${esc(c.property.address)}</small></div></td>
-          <td><span class="num">${fmtDate(c.terms.startDate)}</span><br><small class="num">${fmtDate(c.terms.endDate)}</small></td>
+          <td><span class="date">${fmtDate(c.terms.startDate)}</span><br><small class="date">${fmtDate(c.terms.endDate)}</small></td>
           <td>${money(c.terms.rentAmount)}</td>
           <td><span class="pill ${c.status}">${STATUS_LABEL[c.status]}</span></td>
           <td>${money(c.fee)}</td>
@@ -841,8 +835,9 @@ async function loadRegisterBody() {
 
 async function renderContract(ref) {
   app.innerHTML = '<div class="loading">جارٍ تحميل العقد…</div>';
-  const shareToken = new URLSearchParams((location.hash.split('?')[1] || '')).get('t');
-  const qs = shareToken ? '?share=' + encodeURIComponent(shareToken) : '';
+  const shareToken = shareTokenOf();
+  const isLocal = new URLSearchParams(location.hash.split('?')[1] || '').get('local');
+  const qs = shareToken ? '?share=' + encodeURIComponent(shareToken) : isLocal ? '?local=1' : '';
   const { status, data } = await api('/api/contracts/' + encodeURIComponent(ref) + qs);
   if (!data || !data.ok) {
     document.title = 'عقد غير موجود — تأجير';
@@ -877,26 +872,16 @@ async function renderContract(ref) {
     <article class="sheet" id="sheet">${docHTML(c)}</article>
   </div>`;
 
-  /* رابط مشاركة للطرف: بيتفعّل لو السجل المشترك بيدعمه (v2) */
-  (async () => {
-    const btn = document.getElementById('share-btn');
-    if (!btn || !window.TAGEER_API_BASE_RESOLVED || shareToken) return;
-    try {
-      const h = await api('/api/health');
-      if (!(h.data && h.data.version >= 2)) return;
-    } catch (e) { return; }
-    btn.hidden = false;
-    btn.addEventListener('click', async () => {
-      try {
-        const r = await fetch('/api/contracts/' + encodeURIComponent(c.ref) + '/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-        const d = await r.json();
-        if (!d || !d.ok) { toast('تعذر إنشاء رابط المشاركة.'); return; }
-        const url = location.origin + location.pathname + '#/contract/' + c.ref + '?t=' + d.token;
-        try { await navigator.clipboard.writeText(url); toast('تم نسخ رابط العقد — يفتح للطرف بدون كود.'); }
-        catch (e) { window.prompt('رابط العقد للطرف:', url); }
-      } catch (e) { toast('تعذر إنشاء رابط المشاركة.'); }
-    });
-  })();
+  /* رابط قراءة فقط للطرف: لعقود السجل المشترك وحدها */
+  const shareBtn = document.getElementById('share-btn');
+  shareBtn.hidden = !window.TageerApi.shared() || !!shareToken || !!c.local;
+  shareBtn.addEventListener('click', async () => {
+    const { data: d } = await api('/api/contracts/' + encodeURIComponent(c.ref) + '/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    if (!d.ok) return toast(d.error || 'تعذر إنشاء رابط المشاركة.');
+    const url = location.origin + location.pathname + '#/contract/' + c.ref + '?t=' + d.token;
+    try { await navigator.clipboard.writeText(url); toast('تم نسخ رابط العقد. يفتح بدون كود لكل من يصله، لمدة 90 يومًا.'); }
+    catch (e) { window.prompt('رابط العقد للطرف:', url); }
+  });
 
   document.getElementById('print-btn').addEventListener('click', () => window.print());
   document.getElementById('copy-btn').addEventListener('click', async () => {
@@ -909,7 +894,7 @@ async function renderContract(ref) {
   });
 
   if (/created=1/.test(location.hash)) {
-    history.replaceState(null, '', location.pathname + '#/contract/' + encodeURIComponent(c.ref));
+    history.replaceState(null, '', location.pathname + contractHref(c));
   }
 }
 
@@ -920,36 +905,34 @@ function docHTML(c) {
   const T = c.tenant;
   const typeLabel = TYPE_LABEL[c.contractType];
   const cycle = CYCLE[t.cycle] || CYCLE.monthly;
-  const months = monthsBetween(t.startDate, t.endDate);
-  const installment = Number(t.rentAmount) * cycle.months;
-  const created = new Date(c.createdAt);
-  const createdISO = created.getFullYear() + '-' + String(created.getMonth() + 1).padStart(2, '0') + '-' + String(created.getDate()).padStart(2, '0');
+  const installment = Rules.round2(Rules.amount(t.rentAmount) * cycle.months);
+  const createdISO = Rules.cairoDate(c.createdAt);
   const purpose = c.contractType === 'residential' ? 'السكني' : 'غير السكني';
   const paymentPhrase = t.paymentDay
-    ? 'في موعد أقصاه يوم ' + t.paymentDay + ' من كل دورة'
+    ? 'في موعد أقصاه يوم ' + esc(Rules.latin(t.paymentDay)) + ' من كل دورة'
     : 'في بداية كل دورة';
 
   const partyRows = (o) => {
     const rows = [];
-    rows.push(['الاسم', o.name]);
+    rows.push(['الاسم', esc(o.name)]);
     if (o.nationalId) rows.push(['الرقم القومي', '<span class="num">' + esc(o.nationalId) + '</span>']);
-    rows.push(['محل الإقامة', o.address]);
+    rows.push(['محل الإقامة', esc(o.address)]);
     rows.push(['رقم الهاتف', '<span class="num" dir="ltr">' + esc(o.phone) + '</span>']);
     if (o.email) rows.push(['البريد الإلكتروني', '<span dir="ltr">' + esc(o.email) + '</span>']);
     return rows.map((r) => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');
   };
 
   const propertyRows = [];
-  propertyRows.push(['المحافظة', p.governorate]);
-  propertyRows.push(['المدينة / الحي', p.city]);
-  propertyRows.push(['العنوان', p.address]);
-  if (p.building) propertyRows.push(['رقم العقار', p.building]);
-  if (p.floor) propertyRows.push(['الدور', p.floor]);
-  if (p.unit) propertyRows.push(['رقم الوحدة', p.unit]);
-  propertyRows.push(['نوع العقار', PTYPE[p.type] || p.type]);
-  propertyRows.push(['المساحة', '<span class="num">' + Number(p.area).toLocaleString('en-US') + '</span> متر مربع']);
-  if (p.rooms) propertyRows.push(['عدد الغرف', '<span class="num">' + p.rooms + '</span>']);
-  propertyRows.push(['الفرش', p.furnished === 'yes' ? 'مؤثث' : 'غير مؤثث']);
+  propertyRows.push(['المحافظة', esc(p.governorate)]);
+  propertyRows.push(['المدينة / الحي', esc(p.city)]);
+  propertyRows.push(['العنوان', esc(p.address)]);
+  if (p.building) propertyRows.push(['رقم العقار', esc(p.building)]);
+  if (p.floor) propertyRows.push(['الدور', esc(p.floor)]);
+  if (p.unit) propertyRows.push(['رقم الوحدة', esc(p.unit)]);
+  propertyRows.push(['نوع العقار', PTYPE[p.type] || esc(p.type)]);
+  propertyRows.push(['المساحة', '<span class="num">' + Rules.money(Rules.amount(p.area)) + '</span> متر مربع']);
+  if (p.rooms) propertyRows.push(['عدد الغرف', '<span class="num">' + esc(p.rooms) + '</span>']);
+  propertyRows.push(['الفرش', p.furnished === true || p.furnished === 'yes' ? 'مؤثث' : 'غير مؤثث']);
 
   return `
   <header class="doc-head">
@@ -972,7 +955,7 @@ function docHTML(c) {
   <h1 class="doc-title">عقد إيجار ${esc(typeLabel)}</h1>
   <div class="doc-subtitle">صادرة عن منصة «تأجير» لتسجيل بيانات العقد — رقم ${esc(c.ref)}</div>
 
-  <p class="doc-lead">إنه في يوم ${dayName(createdISO)} الموافق ${fmtDateNum(createdISO)}م، تحرر هذا العقد بين كل من:</p>
+  <p class="doc-lead">إنه في يوم ${Rules.dayName(createdISO)} الموافق ${fmtDateNum(createdISO)}م، تحرر هذا العقد بين كل من:</p>
 
   <div class="party-block">
     <h3>الطرف الأول — المؤجر</h3>
@@ -995,7 +978,7 @@ function docHTML(c) {
     <h3>البند الثاني — العين المؤجرة</h3>
     <p>يؤجر الطرف الأول إلى الطرف الثاني العين المبينة بياناتها فيما يلي:</p>
     <div class="kv-wrap"><table class="kv">${propertyRows.map((r) => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table></div>
-    ${p.description ? `<p>وصف إضافي: ${esc(p.description)}</p>` : ''}
+    ${p.description ? `<p class="as-typed">وصف إضافي: ${esc(p.description)}</p>` : ''}
     <p>وقد عاين الطرف الثاني العين المؤجرة معاينة تامة نافية للجهالة وقبلها على حالتها.</p>
   </div>
 
@@ -1006,26 +989,24 @@ function docHTML(c) {
 
   <div class="clause">
     <h3>البند الرابع — مدة الإيجار</h3>
-    <p>مدة الإيجار ${durationText(months)}، تبدأ من ${fmtDate(t.startDate)} وتنتهي في ${fmtDate(t.endDate)}. ويلتزم الطرف الثاني بإخلاء العين في نهاية المدة ما لم يتفق الطرفان كتابةً على التجديد.</p>
+    <p>مدة الإيجار ${Rules.durationText(t.startDate, t.endDate)}، تبدأ من ${fmtDate(t.startDate)} وتنتهي في ${fmtDate(t.endDate)}. ويلتزم الطرف الثاني بإخلاء العين في نهاية المدة ما لم يتفق الطرفان كتابةً على التجديد.</p>
   </div>
 
   <div class="clause">
     <h3>البند الخامس — الأجرة ومواعيد سدادها</h3>
-    <p>الأجرة الشهرية المتفق عليها ${moneyText(t.rentAmount)} (${Tafqeet.amount(t.rentAmount)})، ${
+    <p>الأجرة الشهرية المتفق عليها ${moneyText(t.rentAmount)} (${Tafqeet.amount(Rules.amount(t.rentAmount))})، ${
     cycle.months === 1
       ? 'وتُسدد شهريًا ' + paymentPhrase.replace('كل دورة', 'كل شهر')
       : 'وتُسدد ' + cycle.adv + ' بمبلغ ' + moneyText(installment) + ' عن كل دورة، وذلك ' + paymentPhrase
   }.</p>
-    <p>ويُعد التأخير في سداد الأجرة عن الموعد المتفق عليه إخلالًا بهذا العقد، ويُتفق الطرفان على طريقة السداد المناسبة بينهما.</p>
+    <p>ويُعد التأخير في سداد الأجرة عن الموعد المتفق عليه إخلالًا بهذا العقد، ويتفق الطرفان على طريقة السداد المناسبة بينهما.</p>
   </div>
 
   <div class="clause">
     <h3>البند السادس — مبلغ التأمين</h3>
     ${
-      Number(t.deposit) > 0
-        ? `<p>سدد الطرف الثاني للطرف الأول مبلغ تأمين وقدره ${moneyText(t.deposit)} (${Tafqeet.amount(
-            t.deposit
-          )})، ويُرد هذا المبلغ إلى الطرف الثاني عند انتهاء العقد وتسليم العين خالية من الأضرار وبعد سداد ما قد يستحق عليه من مبالغ.</p>`
+      Rules.amount(t.deposit) > 0
+        ? `<p>سدد الطرف الثاني للطرف الأول مبلغ تأمين وقدره ${moneyText(t.deposit)} (${Tafqeet.amount(Rules.amount(t.deposit))})، ويُرد هذا المبلغ إلى الطرف الثاني عند انتهاء العقد وتسليم العين خالية من الأضرار وبعد سداد ما قد يستحق عليه من مبالغ.</p>`
         : '<p>لم يُتفق على مبلغ تأمين في هذا العقد.</p>'
     }
   </div>
@@ -1055,7 +1036,7 @@ function docHTML(c) {
 
   <div class="clause">
     <h3>البند التاسع — شروط خاصة</h3>
-    <p>${t.specialTerms ? esc(t.specialTerms) : 'لا توجد شروط خاصة إضافية في هذا العقد.'}</p>
+    <p class="as-typed">${t.specialTerms ? esc(t.specialTerms) : 'لا توجد شروط خاصة إضافية في هذا العقد.'}</p>
   </div>
 
   <div class="clause">
@@ -1084,17 +1065,15 @@ function docHTML(c) {
     <div class="row">
       <span>الرقم المرجعي: <b dir="ltr" style="font-family:ui-monospace,Menlo,Consolas,monospace">${esc(c.ref)}</b></span>
       <span>تاريخ الإصدار: ${fmtDateNum(createdISO)}</span>
-      <span>رسوم التوثيق: ${c.fee} ج.م (عقد ${typeLabel})</span>
+      <span>رسوم التوثيق: ${esc(c.fee)} ج.م (عقد ${typeLabel})</span>
     </div>
-    <div class="disclaimer">هذه الوثيقة صادرة عن منصة «تأجير» وتسجّل بيانات العقد كما أدخلاها الطرفان. التحصيل الإلكتروني للرسوم غير مُفعّل في هذه النسخة، والرسوم المبينة هي المستحقة عن التوثيق.</div>
+    <div class="disclaimer">هذه الوثيقة صادرة عن منصة «تأجير» وتسجّل بيانات العقد كما أدخلها الطرفان. التحصيل الإلكتروني للرسوم غير مُفعّل في هذه النسخة، والرسوم المبينة هي المستحقة عن التوثيق.</div>
   </footer>
   </div>`;
 }
 
-/* حالة الاتصال: تنبيه فوري عند انقطاع الشبكة أو عودتها */
-window.addEventListener('offline', () => setOffline(true));
-window.addEventListener('online', () => setOffline(false));
-if (navigator.onLine === false) setOffline(true);
+/* عودة الشبكة: نعيد فحص السجل فورًا بدل انتظار الطلب التالي */
+window.addEventListener('online', () => window.TageerApi.recheck());
 
 /* تسجيل عامل الخدمة: يعمل على https أو على localhost فقط (شرط المتصفحات) */
 if ('serviceWorker' in navigator) {

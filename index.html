@@ -61,6 +61,7 @@
     <label for="auth-code">كود الدخول</label>
     <input id="auth-code" name="code" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" required>
     <button type="submit" id="auth-submit" class="btn btn-primary">دخول</button>
+    <button type="button" id="auth-local" class="btn btn-ghost" hidden>المتابعة بعقود هذا الجهاز فقط</button>
     <p id="auth-error" class="auth-error" role="alert" hidden></p>
     <p class="auth-note">كود الدخول يُعيَّن من مسؤول المنصة، ويمكن تغييره في أي وقت.</p>
     <p class="auth-note"><a href="#/guide">دليل الاستخدام — ابدأ من هنا</a></p>
@@ -76,12 +77,14 @@
   </div>
 </footer>
 
-<div id="offline-bar" class="offline-bar" hidden>لا يوجد اتصال بالخادم — البيانات المعروضة قد تكون غير محدثة، ولا يمكن إنشاء عقد جديد الآن.</div>
+<div id="offline-bar" class="offline-bar" hidden>السجل المشترك غير متاح الآن. أنت تعمل على هذا الجهاز فقط: ما تحفظه يبقى هنا حتى ترفعه من صفحة «العقود».</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="tafqeet.js"></script>
+<script src="rules.js"></script>
 <script src="config.js"></script>
 <script src="local-api.js"></script>
+<script src="records.js"></script>
 <script src="modules.js"></script>
 <script src="market.js"></script>
 <script src="payments.js"></script>

@@ -1,2 +1,4 @@
-/* إعداد النسخة: عنوان API السجل المشترك. فاضي = تخزين محلي على الجهاز. */
-window.TAGEER_API_BASE = "https://acer-starting-nevada-zinc.trycloudflare.com";
+/* عنوان API السجل المشترك، مثال: "https://api.example.com"
+   فارغ = لا سجل مشترك: كل جهاز يحفظ عقوده عنده فقط، والتطبيق يعمل كاملًا على هذا الأساس.
+   العنوان السابق كان نفقًا مؤقتًا (trycloudflare) وتوقف نهائيًا، فكان يمنع إنشاء أي عقد. */
+window.TAGEER_API_BASE = "";

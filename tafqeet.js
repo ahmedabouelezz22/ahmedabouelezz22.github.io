@@ -29,46 +29,53 @@
     return parts;
   }
 
-  function groupWords(g, index) {
-    var scale = SCALES[index];
+  /* construct: العدد مضاف إلى ما بعده مباشرة، فتُحذف نون المثنى: «مئتا ألف»، «ألفا جنيه» */
+  function groupWords(g, index, construct) {
+    var scale = SCALES[index], r = g % 100;
     if (g === 1) return scale.one;
-    if (g === 2) return scale.two;
-    var w = under1000(g).join(' و');
-    if (g >= 3 && g <= 10) return w + ' ' + scale.few;
-    return w + ' ' + scale.many;
+    if (g === 2) return construct ? scale.two.slice(0, -1) : scale.two;
+    var unit = r >= 3 && r <= 10 ? scale.few : r > 10 && !construct ? scale.many + 'ًا' : scale.many;
+    return hundreds(g) + ' ' + unit;
   }
+  function hundreds(g) { return under1000(g).join(' و').replace(/^مئتان$/, 'مئتا'); }
 
-  function words(value) {
+  function words(value, construct) {
     var n = Math.floor(Math.abs(Number(value) || 0));
     if (n === 0) return 'صفر';
     if (n >= 1e12) return String(n);
     var groups = [];
-    var idx = 0;
-    while (n > 0 && idx <= SCALES.length) {
+    for (var idx = 0; n > 0; idx += 1) {
       var g = n % 1000;
+      var last = !groups.length;
       if (g) {
-        if (idx === 0) groups.unshift(under1000(g).join(' و'));
-        else groups.unshift(groupWords(g, idx - 1));
+        if (idx === 0) groups.unshift(construct ? hundreds(g) : under1000(g).join(' و'));
+        else groups.unshift(groupWords(g, idx - 1, construct && last));
       }
       n = Math.floor(n / 1000);
-      idx += 1;
     }
     return groups.join(' و');
   }
 
+  /* المعدود: 3–10 جمع مجرور، 11–99 مفرد منصوب، وما عداهما مفرد مجرور */
+  function counted(n, forms) {
+    if (n === 1) return forms.one;
+    if (n === 2) return forms.two;
+    var r = n % 100;
+    if (r >= 3 && r <= 10) return words(n) + ' ' + forms.few;
+    if (r > 10) return words(n) + ' ' + forms.many;
+    return words(n, true) + ' ' + forms.base;
+  }
+  var POUND = { one: 'جنيه مصري واحد', two: 'جنيهان مصريان', few: 'جنيهات مصرية', many: 'جنيهًا مصريًا', base: 'جنيه مصري' };
+  var PIASTER = { one: 'قرش واحد', two: 'قرشان', few: 'قروش', many: 'قرشًا', base: 'قرش' };
+
   function amount(value) {
-    var total = Math.round((Number(value) || 0) * 100) / 100;
-    var pounds = Math.floor(total);
-    var piasters = Math.round((total - pounds) * 100);
-    var text;
-    if (pounds === 0) text = 'صفر جنيه مصري';
-    else if (pounds === 1) text = 'جنيه مصري واحد';
-    else if (pounds === 2) text = 'جنيهان مصريان';
-    else text = words(pounds) + ' جنيه مصري';
-    if (piasters === 1) text += ' وقرش واحد';
-    else if (piasters === 2) text += ' وقرشان';
-    else if (piasters > 2) text += ' و' + words(piasters) + ' قرشًا';
-    return 'فقط ' + text + ' لا غير';
+    var total = Math.round((Number(value) || 0) * 100);
+    var pounds = Math.floor(total / 100);
+    var piasters = total % 100;
+    var parts = [];
+    if (pounds) parts.push(counted(pounds, POUND));
+    if (piasters) parts.push(counted(piasters, PIASTER));
+    return 'فقط ' + (parts.join(' و') || 'صفر جنيه مصري') + ' لا غير';
   }
 
   global.Tafqeet = { words: words, amount: amount };
