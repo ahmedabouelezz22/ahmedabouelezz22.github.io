@@ -14,10 +14,13 @@
   .toolbar,
   .print-hint,
   .toast,
+  .offline-bar,
+  .auth-gate,
   .no-print {
     display: none !important;
   }
 
+  body { padding: 0 !important; }
   main { padding: 0 !important; }
   .wrap { max-width: none; padding: 0 !important; }
   .sheet-scroll { display: block; padding: 0 !important; }
@@ -39,11 +42,14 @@
   .doc-head { break-after: avoid; page-break-after: avoid; }
   .doc-title { margin-top: 14px; }
   .signatures,
+  .sign-box,
+  .doc-sign,
   .party-block,
   .doc-end {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+  .doc-sign { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 12px; margin-top: 18px; }
   .clause { break-inside: auto; }
   table.kv { break-inside: avoid; page-break-inside: avoid; }
   .clause p, .clause li { orphans: 3; widows: 3; }
