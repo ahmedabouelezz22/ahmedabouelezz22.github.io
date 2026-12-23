@@ -10,12 +10,12 @@
     '33': 'مطروح', '34': 'شمال سيناء', '35': 'جنوب سيناء', '88': 'خارج الجمهورية',
   };
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(n) { return Number(n || 0).toLocaleString('ar-EG'); }
+  var R = window.TageerRules, Rec = window.TageerRecords;
+  var esc = R.esc, money = R.money;
 
   /* فحص بنية الرقم القومي المصري — فحص شكل فقط، وليس تحققًا رسميًا من الهوية. */
   function inspectNid(raw) {
-    var id = String(raw || '').replace(/[^0-9]/g, '');
+    var id = R.latin(raw).replace(/[^0-9]/g, '');
     if (id.length !== 14) return { ok: false, reason: 'الرقم القومي يجب أن يكون 14 رقمًا (المُدخل: ' + id.length + ').' };
     var c = id[0];
     if (c !== '2' && c !== '3') return { ok: false, reason: 'خانة القرن يجب أن تكون 2 (1900s) أو 3 (2000s).' };
@@ -50,15 +50,15 @@
     var t = inspectNid(c.tenant && c.tenant.nationalId);
     out.push({ label: 'رقم قومي للمؤجر', ok: l.ok, note: l.ok ? l.birth + ' — ' + l.governorate : l.reason });
     out.push({ label: 'رقم قومي للمستأجر', ok: t.ok, note: t.ok ? t.birth + ' — ' + t.governorate : t.reason });
-    var phoneOk = function (p) { return /^01[0-2,5]\d{8}$/.test(String(p || '').replace(/\s|-/g, '')); };
+    var phoneOk = function (p) { return /^01[0125]\d{8}$/.test(String(p || '').replace(/\s|-/g, '')); };
     out.push({ label: 'هاتف المؤجر', ok: phoneOk(c.landlord && c.landlord.phone), note: c.landlord && c.landlord.phone });
     out.push({ label: 'هاتف المستأجر', ok: phoneOk(c.tenant && c.tenant.phone), note: c.tenant && c.tenant.phone });
     var datesOk = c.terms.startDate && c.terms.endDate && c.terms.endDate > c.terms.startDate;
     out.push({ label: 'مدة الإيجار', ok: !!datesOk, note: datesOk ? 'من ' + c.terms.startDate + ' إلى ' + c.terms.endDate : 'تاريخ النهاية قبل البداية أو ناقص' });
-    var rentOk = Number(c.terms.rentAmount) > 0;
-    out.push({ label: 'قيمة الإيجار', ok: rentOk, note: rentOk ? money(c.terms.rentAmount) + ' ج.م' : 'غير محددة' });
-    var depOk = Number(c.terms.deposit) > 0;
-    out.push({ label: 'التأمين', ok: depOk, note: depOk ? money(c.terms.deposit) + ' ج.م' : 'لم يُسجل تأمين' });
+    var rentOk = R.amount(c.terms.rentAmount) > 0;
+    out.push({ label: 'قيمة الإيجار', ok: rentOk, note: rentOk ? money(R.amount(c.terms.rentAmount)) + ' ج.م' : 'غير محددة' });
+    var depOk = R.amount(c.terms.deposit) > 0;
+    out.push({ label: 'التأمين', ok: depOk, note: depOk ? money(R.amount(c.terms.deposit)) + ' ج.م' : 'لم يُسجل تأمين' });
     return out;
   }
 
@@ -77,7 +77,8 @@
   function findConflicts(list) {
     var byKey = {}, out = {};
     list.forEach(function (c) {
-      var key = [c.property.governorate, c.property.city, c.property.address].join('|').replace(/\s+/g, ' ').trim();
+      var p = c.property;
+      var key = R.latin([p.governorate, p.city, p.address, p.building, p.floor, p.unit].map(function (x) { return x || ''; }).join('|')).replace(/\s+/g, ' ').trim();
       (byKey[key] = byKey[key] || []).push(c);
     });
     Object.keys(byKey).forEach(function (k) {
@@ -129,9 +130,9 @@
       '<section class="page-head"><h1>مركز التوثيق والتكاملات الحكومية</h1><p>فحص بنية الأرقام القومية وبيانات العقود، وكشف تعارض العقود على نفس العين. التكاملات الحكومية غير مفعّلة.</p></section>' +
       '<div id="verify-body"><div class="loading">جارٍ فحص العقود…</div></div>';
 
-    fetch('/api/contracts').then(function (r) { return r.json(); }).then(function (d) {
-      var list = (d && d.contracts) || [];
+    Rec.contracts().then(function (list) {
       var box = document.getElementById('verify-body');
+      if (!box) return;
       var conflicts = findConflicts(list);
       var checks = list.map(function (c) { return checksFor(c); });
       var pass = checks.filter(function (cs) { return cs.every(function (x) { return x.ok; }); }).length;
@@ -149,9 +150,9 @@
         '<section class="panel"><div class="panel-head"><h2>فحص بيانات العقود</h2><span class="muted">فحص داخلي لبياناتك</span></div>' + table + '</section>' +
         govCards();
       bindNid();
-    }).catch(function () {
+    }).catch(function (err) {
       var box = document.getElementById('verify-body');
-      if (box) box.innerHTML = nidBox() + govCards();
+      if (box) box.innerHTML = nidBox() + Rec.failBox(err) + govCards();
       bindNid();
     });
   }

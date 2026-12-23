@@ -261,6 +261,8 @@ main { padding-block: 32px 56px; outline: none; }
   border-radius: 7px;
   padding: 2px 8px;
 }
+/* تاريخ باسم الشهر: عربي الاتجاه، وإلا انقلب ترتيب اليوم والسنة */
+.date { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 .num { direction: ltr; unicode-bidi: isolate; display: inline-block; font-variant-numeric: tabular-nums; }
 
 .pill {
@@ -521,6 +523,7 @@ main { padding-block: 32px 56px; outline: none; }
 .doc-ref { text-align: end; line-height: 1.5; }
 .doc-ref span { display: block; font-size: 8pt; color: #5c6b78; }
 .doc-ref b { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5pt; letter-spacing: 0.03em; color: var(--brand-dark); direction: ltr; unicode-bidi: isolate; }
+.doc-ref b.date { direction: rtl; font-family: inherit; font-size: 10.5pt; letter-spacing: 0; }
 .doc-ref i { display: block; font-style: normal; font-size: 8pt; color: #5c6b78; }
 
 .doc-title {
@@ -541,9 +544,9 @@ main { padding-block: 32px 56px; outline: none; }
   color: var(--brand-dark);
 }
 .kv-wrap { break-inside: avoid; page-break-inside: avoid; }
-.kv { width: 100%; border-collapse: collapse; font-size: 11pt; }
-.kv th, .kv td { padding: 1px 0; vertical-align: top; text-align: start; }
-.kv th { width: 32%; font-weight: 400; color: #4c5a66; }
+.sheet .kv { width: 100%; border-collapse: collapse; font-size: 11pt; }
+.sheet .kv th, .sheet .kv td { padding: 1px 0; vertical-align: top; text-align: start; }
+.sheet .kv th { width: 32%; font-weight: 400; color: #4c5a66; }
 
 .clause { margin: 7px 0; }
 .clause p, .clause li { orphans: 3; widows: 3; }
@@ -556,6 +559,7 @@ main { padding-block: 32px 56px; outline: none; }
   padding-inline-start: 8px;
 }
 .clause p { margin: 0; text-align: justify; }
+.clause p.as-typed { white-space: pre-line; text-align: start; overflow-wrap: anywhere; }
 .clause ol, .clause ul { margin: 4px 0 0; padding-inline-start: 20px; }
 .clause li { margin: 1px 0; text-align: justify; }
 .clause .kv { margin-top: 4px; }
@@ -713,7 +717,7 @@ body.is-offline .toast { bottom: 66px; }
 
 @media (max-width: 680px) {
   .field input, .field select, .field textarea { font-size: 16px; }
-  .panel .table-scroll { display: none; }
+  .table-scroll.has-cards { display: none; }
   .reg-cards { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
   .hero-copy h1 { font-size: 22px; }
   .hero-copy p { font-size: 14.5px; }
@@ -855,8 +859,8 @@ body.is-offline .toast { bottom: 66px; }
 .listing-detail h2 { font-size: 1.05rem; margin: 1.25rem 0 .35rem; }
 .listing-detail-head { border-bottom: 1px solid var(--line-soft); padding-bottom: .75rem; }
 .kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .5rem 1rem; margin-top: .75rem; }
-.kv { display: flex; justify-content: space-between; gap: .5rem; padding: .45rem .6rem; background: var(--bg); border-radius: 8px; font-size: .92rem; }
-.kv span { color: var(--muted); }
+.kv-grid .kv { display: flex; justify-content: space-between; gap: .5rem; padding: .45rem .6rem; background: var(--bg); border-radius: 8px; font-size: .92rem; }
+.kv-grid .kv span { color: var(--muted); }
 .listing-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 .contact-box { margin-top: .75rem; padding: .75rem; background: var(--brand-soft); border-radius: 10px; color: var(--brand-dark); }
 .fine-print { margin-top: 1rem; font-size: .8rem; color: var(--muted); }
@@ -930,7 +934,7 @@ body.is-offline .toast { bottom: 66px; }
   .module-grid { grid-template-columns: 1fr; }
 }
 
-.pay-contract { margin-bottom: .9rem; }
+.pay-contract { margin-bottom: .9rem; padding: .9rem 1rem; }
 .pay-contract summary { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; cursor: pointer; list-style: none; }
 .pay-contract summary::-webkit-details-marker { display: none; }
 .pay-title { font-weight: 700; color: var(--ink); }
@@ -1024,5 +1028,10 @@ body.is-offline .toast { bottom: 66px; }
 .guide-list { margin: 0; padding-inline-start: 1.1rem; font-size: .88rem; line-height: 2; color: var(--ink-soft); }
 .app-footer a { color: inherit; text-decoration: underline; }
 
-/* نسخة ثابتة: لا يوجد تسجيل دخول */
-.btn-logout{display:none !important}
+/* خاصية hidden يجب أن تغلب display المكوّنات */
+[hidden] { display: none !important; }
+
+/* -------------------------------------------------- عقود هذا الجهاز */
+.device-box { padding: .9rem 1.1rem; margin-bottom: 1rem; display: flex; flex-wrap: wrap; gap: .7rem 1rem; align-items: center; justify-content: space-between; }
+.device-box p { margin: 0; font-size: .88rem; color: var(--ink-soft); line-height: 1.8; flex: 1 1 320px; }
+.device-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

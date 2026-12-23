@@ -80,7 +80,8 @@
 
     fetch('/api/summary').then(function (r) { return r.json(); }).then(function (s) {
       var box = document.getElementById('hub-stats');
-      if (!box || !s || !s.ok) return;
+      if (!box) return;
+      if (!s || !s.ok) throw new Error('summary');
       box.innerHTML = '<div class="stat-grid">' +
         '<div class="stat"><span>العقود المسجلة</span><strong>' + (s.total || 0) + '</strong><small>عقدًا في السجل</small></div>' +
         '<div class="stat"><span>عقود سارية</span><strong>' + (s.active || 0) + '</strong><small>داخل مدة الإيجار</small></div>' +

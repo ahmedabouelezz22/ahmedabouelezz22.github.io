@@ -1,6 +1,8 @@
 /* وحدة الوسطاء والشركات: بطاقة المكتب، العملاء المحتملون (CRM)، الفريق، والعمولات. */
 (function () {
   'use strict';
+  var R = window.TageerRules, Rec = window.TageerRecords;
+  var esc = R.esc, money = R.money, today = R.today, fmt = R.fmtDate;
   var OFFICE = 'tageer.broker.office.v1';
   var LEADS = 'tageer.broker.leads.v1';
   var TEAM = 'tageer.broker.team.v1';
@@ -11,17 +13,9 @@
   var NEED = { rent: 'إيجار', buy: 'بيع' };
 
   function get(k, d) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
-  function set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(n) { return Number(n || 0).toLocaleString('ar-EG'); }
-  function today() { var d = new Date(); var p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
-  var STEP = { monthly: 1, bimonthly: 2, quarterly: 3, semiannual: 6, annual: 12 };
-
-  function annualRent(c) {
-    var rent = Number(c.terms.rentAmount) || 0;
-    var step = STEP[c.terms.cycle] || 1;
-    return rent * (12 / step);
-  }
+  /* عند فشل الحفظ يتوقف الإجراء، فلا تظهر رسالة نجاح */
+  function set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { window.toast('لم يُحفظ: مساحة التخزين في المتصفح ممتلئة أو محظورة.'); throw e; } }
+  function annualRent(c) { return R.amount(c.terms.rentAmount) * 12; }
 
   function officeCard() {
     var o = get(OFFICE, {});
@@ -90,10 +84,10 @@
       '<section class="page-head"><h1>الوسطاء والشركات</h1><p>بطاقة المكتب، متابعة العملاء المحتملين، الفريق، والعمولات المحسوبة من العقود المسجلة.</p></section>' +
       '<div id="broker-body"><div class="loading">جارٍ التحميل…</div></div>';
 
-    fetch('/api/contracts').then(function (r) { return r.json(); }).then(function (d) {
-      var list = (d && d.contracts) || [];
+    Rec.contracts().then(function (list) {
       var leads = get(LEADS, []), team = get(TEAM, []), rate = get(RATE, 2.5);
       var box = document.getElementById('broker-body');
+      if (!box) return;
       box.innerHTML =
         officeCard() +
         '<div class="stats-row" id="broker-stats"></div>' +
@@ -178,9 +172,9 @@
           document.getElementById('team-box').innerHTML = teamList(team); paintStats();
         });
       });
-    }).catch(function () {
+    }).catch(function (err) {
       var box = document.getElementById('broker-body');
-      if (box) box.innerHTML = '<div class="panel"><p class="muted">تعذر تحميل بيانات العقود الآن.</p></div>';
+      if (box) box.innerHTML = Rec.failBox(err);
     });
   }
 
